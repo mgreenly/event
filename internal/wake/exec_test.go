@@ -23,6 +23,26 @@ func usePATH(t *testing.T) string {
 	return dir
 }
 
+// pipeStdin makes the test's own stdin a pipe for the rest of the test, so
+// a child that inherited it would not see the null device.
+func pipeStdin(t *testing.T) {
+	t.Helper()
+	r, w, err := os.Pipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if isNull(r) {
+		t.Fatal("a pipe looks like the null device")
+	}
+	saved := os.Stdin
+	os.Stdin = r
+	t.Cleanup(func() {
+		os.Stdin = saved
+		_ = r.Close()
+		_ = w.Close()
+	})
+}
+
 func runReport(t *testing.T, dir, name string, args ...string) report {
 	t.Helper()
 	t.Setenv(helperMode, "report")
@@ -97,6 +117,7 @@ func TestExecRunnerStdout(t *testing.T) {
 // R-C4RO-DRAO
 func TestExecRunnerNullStreams(t *testing.T) {
 	usePATH(t)
+	pipeStdin(t)
 	r := runReport(t, t.TempDir(), helperName)
 	if !r.StdinNull || !r.StderrNull {
 		t.Fatalf("stdin null %v, stderr null %v; want both", r.StdinNull, r.StderrNull)
@@ -246,6 +267,7 @@ func TestDetachedNewSession(t *testing.T) {
 
 // R-COA2-I35S
 func TestDetachedNullStreams(t *testing.T) {
+	pipeStdin(t)
 	r, _ := startDetached(t, "alpha")
 	if !r.StdinNull || !r.StdoutNull || !r.StderrNull {
 		t.Fatalf("null stdin %v, stdout %v, stderr %v; want all", r.StdinNull, r.StdoutNull, r.StderrNull)

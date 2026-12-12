@@ -92,7 +92,7 @@ var runningListings = map[string]string{
 	"among others":         `[{"name":"bravo","kind":"interactive"},{"name":"alpha","kind":"background"},{"name":"alpha","kind":"interactive"}]`,
 	"non-object elements":  `[1,"alpha",null,["alpha","interactive"],{"name":"alpha","kind":"interactive"}]`,
 	"pretty printed":       "[\n  {\n    \"name\": \"alpha\",\n    \"kind\": \"interactive\"\n  }\n]\n",
-	"escaped name":         `[{"name":"alpha","kind":"interactive"}]`,
+	"escaped name":         `[{"name":"\u0061lpha","kind":"interactive"}]`,
 	"other element broken": `[{"name":1,"kind":"interactive"},{"name":"alpha","kind":"interactive"}]`,
 }
 
