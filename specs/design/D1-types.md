@@ -64,7 +64,7 @@ An accepted body is re-written by removing the whitespace between tokens and not
 - R-3PN7-91BS: `RequiredLabel` and `OptionalLabel` MUST each be non-empty.
 - R-3S30-0KT6: `RequiredLabel` and `OptionalLabel` MUST be such that neither is a substring of the other.
 - R-3UIS-S4AK: `string(String)` MUST contain neither `RequiredLabel` nor `OptionalLabel`.
-- R-C8RO-OHSB: `Describe` MUST return text with a line that, with its leading spaces and tabs removed, equals `t.Example`.
-- R-C9ZL-29J0: `Describe` MUST return text with a line that, with its leading spaces and tabs removed, is `event add `, then `t.Name`, a space, a source name of one or more ASCII letters, digits, `.`, `_` or `-`, a space, and `t.Example` enclosed in single quotes, and nothing after it.
+- R-0K9C-WEK7: For a `t` whose `Example` contains no line feed and does not begin with a space or tab, and whose `Name` contains no line feed, `Describe` MUST return text with a line that, with its leading spaces and tabs removed, equals `t.Example`.
+- R-0LH9-A6AW: For a `t` whose `Example` contains no line feed and does not begin with a space or tab, and whose `Name` contains no line feed, `Describe` MUST return text with a line that, with its leading spaces and tabs removed, is `event add `, then `t.Name`, a space, a source name of one or more ASCII letters, digits, `.`, `_` or `-`, a space, and `t.Example` enclosed in single quotes, and nothing after it.
 - R-CB7H-G19P: `Describe` MUST return text that ends with a line feed.
 - R-CCFD-TT0E: The requirements on `Validate` and `Describe` above MUST hold for a `Type` value a caller constructs, not only for one returned by `All` or `Lookup`.
