@@ -28,17 +28,29 @@ event list                          # every event, waiting and taken
 
 `add` takes a type, a source and a JSON body, checks the body against the type, and prints the recorded event as one JSON line. With `--key`, a second add of the same type and key records nothing. `take` prints each event waiting for the agent as one JSON line and marks it taken, so no event is handed out twice. `list` prints every event with its state and changes nothing.
 
-The queue is a SQLite database at `$XDG_STATE_HOME/event/events.db` (by default `~/.local/state/event/events.db`), created on first use. A fresh queue has no default route; set one with `event route default <agent>`. Until then an event whose type has no route waits, and `add` says so. An event's agent is looked up when it is taken, so changing a route moves the waiting events with it.
+`event help`, `event types` and `event type <name>` are the reference: an agent that has never seen the program learns the queue, the envelope and every type's body by running them.
 
-After an add, event wakes the owning agent in the background: a headless `claude` session sends one line to the agent's session if it is running. The wake-up may be lost or repeated without harm, because `take` hands each event out once.
+The queue is a SQLite database at `$XDG_STATE_HOME/event/events.db` (by default `~/.local/state/event/events.db`), created on first use. A fresh queue has no default route and none is compiled in, since agent names belong to the machine, not the program; installation sets one with `event route default <agent>`. Until then an event whose type has no route waits, and `add` says so. An event's agent is looked up when it is taken, not stamped when it is added, so changing a route moves the waiting events with it.
+
+An event has two states only, waiting and taken; there is no "done", because the program cannot know whether an agent acted. Taken events are kept, marked taken, so `list` can show them and `--key` can recognise a repeat. Any number of processes may add at once; a busy queue is retried for up to 10 seconds, and no transaction is held across anything slow, so an add waits milliseconds in practice.
+
+After an add, event wakes the owning agent in the background: a headless `claude` session sends one line to the agent's session if it is running. The wake-up carries no data; it only tells the agent to run `event take <agent>`. It may be lost or repeated without harm, because `take` hands each event out once, and an agent that is not running takes its events when it next starts.
 
 ## Adding a type
 
-A type is compiled in. Add one file, `internal/types/<name>.go`, that registers one `Type` value; no other code changes. A body shape never changes once in use, so a changed shape is a new type with a new name.
+A type is compiled in, since a new type always comes with a new action to design. Add one file, `internal/types/<name>.go` (see `file_arrived.go`), whose `init` calls `register` with one `Type` value: name, summary, description, fields and an example body. No other code changes; rebuild. A body shape never changes once in use, so a changed shape is a new type with a new name. Like all code here, a new type goes through `specs/` first; see `AGENTS.md`.
 
 ## Building it
 
-`make build` builds `bin/event` from the checkout, and `make install` installs it with `go install`. It needs Go 1.26 or later and no C toolchain. `AGENTS.md` says how the program is developed and released.
+`make build` builds `bin/event` from the checkout, and `make install` installs it with `go install`. It needs Go 1.26 or later and no C toolchain; SQLite is a pure-Go library. The version the binary reports is `Version` in `internal/version/version.go`. `AGENTS.md` says how the program is developed and released.
+
+## Left out
+
+- No writers: nothing that notices a file or a message and runs `event add` is included.
+- No instructions for any agent on taking events or acting on them.
+- One type, `file.arrived`.
+- A burst of adds may send several wake-ups; they are not coalesced.
+- The wake-up's real `claude` path has no live test; it is exercised by hand on an installed binary.
 
 ## Licence
 
