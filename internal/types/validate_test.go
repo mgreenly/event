@@ -55,6 +55,14 @@ func TestValidateKeepsEscapes(t *testing.T) {
 	accepts(t, fa, body, want)
 	accepts(t, fa, "{\"p\\u0061th\" : \"\\u0026\"}", "{\"p\\u0061th\":\"\\u0026\"}")
 
+	// Raw U+2028 and U+2029, as their UTF-8 bytes, must come back as those bytes.
+	rawBody := "{ \"path\" : \"/nonexistent/a\xe2\x80\xa8b\xe2\x80\xa9c\" }"
+	rawWant := "{\"path\":\"/nonexistent/a\xe2\x80\xa8b\xe2\x80\xa9c\"}"
+	if !strings.Contains(rawBody, "\xe2\x80\xa8") || !strings.Contains(rawBody, "\xe2\x80\xa9") {
+		t.Fatalf("body %q does not hold raw U+2028 and U+2029", rawBody)
+	}
+	accepts(t, fa, rawBody, rawWant)
+
 	ct := callerType()
 	accepts(t, ct, "{\"alpha\": \"<&>\", \"beta\": \"\\/\\u00E9\"}", "{\"alpha\":\"<&>\",\"beta\":\"\\/\\u00E9\"}")
 }
