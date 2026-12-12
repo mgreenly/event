@@ -12,6 +12,14 @@ linters:
     - revive
     - unconvert
     - unparam
+  exclusions:
+    rules:
+      # The wake seams run commands whose name and arguments are
+      # variables by design.
+      - path: ^internal/wake/
+        linters:
+          - gosec
+        text: G204
 
 formatters:
   enable:

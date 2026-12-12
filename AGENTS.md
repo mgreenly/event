@@ -25,6 +25,12 @@ Stories and designs are working material, not a constraint. Only the build run a
 
 Prefer the standard library, then a widely used public module. Adding one is a decision: the user's, or a delivery's, recorded with its reason. The binary is built with `CGO_ENABLED=0`, so a module that needs cgo cannot be used.
 
+`modernc.org/sqlite` is the SQLite module, chosen because it is pure Go and the binary is built without cgo.
+
+## Adding a type
+
+A type is added by adding one file, `internal/types/<name>.go`, that registers one `Type` value; no other code changes. A body shape never changes once in use, so a changed shape is a new type with a new name.
+
 ## Test files
 
 The test files are every `*_test.go` under `cmd/` and `internal/`. The canonical gap greps them for ids:
@@ -91,7 +97,7 @@ A delivery exercises the program by building it with `make build` and running `b
 
 Release machinery, the version bump, tags, `install.sh`, `.goreleaser.yaml` and `.github/workflows/release.yml`, is outside the spec system: the build run never reads, edits or tests it.
 
-1. Set the version the program declares, where its design says, to `vX.Y.Z`. The binary reports it verbatim, and the release refuses a tag that does not match.
+1. Set the version the program declares, `const Version` in `internal/version`, to `vX.Y.Z`. The binary reports it verbatim, and the release refuses a tag that does not match.
 2. Commit on `main` and push `main`.
 3. Tag the commit `vX.Y.Z` and push the tag. The workflow builds with GoReleaser and publishes Linux and macOS amd64 and arm64 archives and checksums; a prerelease tag (`vX.Y.Z-rc.1`) publishes a GitHub prerelease.
 4. Once `gh release view vX.Y.Z` succeeds, install it from the checkout with `INSTALL_VERSION=vX.Y.Z sh install.sh`, which puts the binary in `~/.local/bin`. A release is not done until this step is. Plain `sh install.sh` installs the newest stable release.

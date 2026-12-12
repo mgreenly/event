@@ -13,12 +13,32 @@ This installs the newest stable release (Linux and macOS, amd64 and arm64) to `~
 ## Using it
 
 ```sh
-event --help
+event help                          # the help text; --help or -h works anywhere
+event types                         # the known types, one per line with a summary
+event type file.arrived             # a type's fields and an example
+event route default alpha           # send every type without a route to alpha
+event route set file.arrived bravo  # send file.arrived events to bravo
+event route remove file.arrived     # back to the default
+event routes                        # the default, then each route
+event add file.arrived scanner '{"path":"/data/inbox/scan-0001.pdf"}'
+event add --key scan-0001 file.arrived scanner '{"path":"/data/inbox/scan-0001.pdf"}'
+event take bravo                    # hand bravo its waiting events, once
+event list                          # every event, waiting and taken
 ```
+
+`add` takes a type, a source and a JSON body, checks the body against the type, and prints the recorded event as one JSON line. With `--key`, a second add of the same type and key records nothing. `take` prints each event waiting for the agent as one JSON line and marks it taken, so no event is handed out twice. `list` prints every event with its state and changes nothing.
+
+The queue is a SQLite database at `$XDG_STATE_HOME/event/events.db` (by default `~/.local/state/event/events.db`), created on first use. A fresh queue has no default route; set one with `event route default <agent>`. Until then an event whose type has no route waits, and `add` says so. An event's agent is looked up when it is taken, so changing a route moves the waiting events with it.
+
+After an add, event wakes the owning agent in the background: a headless `claude` session sends one line to the agent's session if it is running. The wake-up may be lost or repeated without harm, because `take` hands each event out once.
+
+## Adding a type
+
+A type is compiled in. Add one file, `internal/types/<name>.go`, that registers one `Type` value; no other code changes. A body shape never changes once in use, so a changed shape is a new type with a new name.
 
 ## Building it
 
-`make build` builds `bin/event` from the checkout. `AGENTS.md` says how the program is developed and released.
+`make build` builds `bin/event` from the checkout, and `make install` installs it with `go install`. It needs Go 1.26 or later and no C toolchain. `AGENTS.md` says how the program is developed and released.
 
 ## Licence
 
