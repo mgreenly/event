@@ -53,10 +53,10 @@ func TestValidateKeepsEscapes(t *testing.T) {
 	body := "{ \"path\": \"/nonexistent/<a>&b c d\", \"label\": \"\\u003c\\/\\u00e9\\u2028\\\"\\\\\" }"
 	want := "{\"path\":\"/nonexistent/<a>&b c d\",\"label\":\"\\u003c\\/\\u00e9\\u2028\\\"\\\\\"}"
 	accepts(t, fa, body, want)
-	accepts(t, fa, `{"path" : "&"}`, `{"path":"&"}`)
+	accepts(t, fa, "{\"p\\u0061th\" : \"\\u0026\"}", "{\"p\\u0061th\":\"\\u0026\"}")
 
 	ct := callerType()
-	accepts(t, ct, `{"alpha": "<&>", "beta": "\/é"}`, `{"alpha":"<&>","beta":"\/é"}`)
+	accepts(t, ct, "{\"alpha\": \"<&>\", \"beta\": \"\\/\\u00E9\"}", "{\"alpha\":\"<&>\",\"beta\":\"\\/\\u00E9\"}")
 }
 
 func TestValidateNonexistentPath(t *testing.T) {
@@ -117,11 +117,12 @@ func TestValidateUnknownField(t *testing.T) {
 	fa := fileArrived(t)
 	rejects(t, fa, `{"path":"x","Path":"y"}`, "unknown field 'Path'")
 	rejects(t, fa, `{"PATH":"x"}`, "unknown field 'PATH'")
-	rejects(t, fa, `{"path":"x","lAbel":"y"}`, "unknown field 'lAbel'")
-	rejects(t, fa, `{"path":"x","été":"y"}`, "unknown field 'été'")
+	rejects(t, fa, "{\"P\\u0061th\":\"y\"}", "unknown field 'Path'")
+	rejects(t, fa, "{\"path\":\"x\",\"l\\u0041bel\":\"y\"}", "unknown field 'lAbel'")
+	rejects(t, fa, "{\"path\":\"x\",\"\\u00e9t\\u00e9\":\"y\"}", "unknown field 'été'")
 	rejects(t, fa, `{"path":"x","":"y"}`, "unknown field ''")
 	rejects(t, fa, `{"path":"x","nested":{"path":"y"}}`, "unknown field 'nested'")
-	accepts(t, fa, `{"path":"x"}`, `{"path":"x"}`)
+	accepts(t, fa, "{\"p\\u0061th\":\"x\"}", "{\"p\\u0061th\":\"x\"}")
 	accepts(t, fa, `{"path":"x","label":"y"}`, `{"path":"x","label":"y"}`)
 
 	rejects(t, callerType(), `{"alpha":"a","beta":"","path":"x"}`, "unknown field 'path'")
@@ -132,8 +133,8 @@ func TestValidateDuplicateField(t *testing.T) {
 	// R-CCFD-TT0E
 	fa := fileArrived(t)
 	rejects(t, fa, `{"path":"x","path":"y"}`, "duplicate field 'path'")
-	rejects(t, fa, `{"path":"x","path":"y"}`, "duplicate field 'path'")
-	rejects(t, fa, `{"label":"x","path":"y","label":"z"}`, "duplicate field 'label'")
+	rejects(t, fa, "{\"path\":\"x\",\"p\\u0061th\":\"y\"}", "duplicate field 'path'")
+	rejects(t, fa, "{\"label\":\"x\",\"path\":\"y\",\"\\u006cabel\":\"z\"}", "duplicate field 'label'")
 
 	rejects(t, callerType(), `{"alpha":"a","beta":"","beta":""}`, "duplicate field 'beta'")
 }
