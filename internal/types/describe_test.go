@@ -55,10 +55,49 @@ func TestDescribeFieldLines(t *testing.T) {
 	}
 }
 
+// exampleGuarded reports whether ty is a type the example-line requirements
+// cover: its Example has no line feed and does not begin with a space or
+// tab, and its Name has no line feed.
+func exampleGuarded(ty Type) bool {
+	return !strings.Contains(ty.Example, "\n") &&
+		!strings.HasPrefix(ty.Example, " ") && !strings.HasPrefix(ty.Example, "\t") &&
+		!strings.Contains(ty.Name, "\n")
+}
+
+// exampleSubjects is every registered type and caller-constructed ones that
+// meet the example-line guard, chosen to stress it: an empty example, one
+// with inner tabs and spaces, trailing blanks, a single quote and regular
+// expression metacharacters, and a name with metacharacters and a space.
+func exampleSubjects(t *testing.T) []Type {
+	t.Helper()
+	var subjects []Type
+	for _, ty := range All() {
+		if exampleGuarded(ty) {
+			subjects = append(subjects, ty)
+		}
+	}
+	built := []Type{
+		callerType(),
+		{Name: "test.empty", Doc: "A made-up type with no fields.", Example: `{}`},
+		{Name: "test.blank", Doc: "A made-up type with an empty example.", Example: ""},
+		{
+			Name:    "test.odd (name)+*",
+			Doc:     "A made-up type with an awkward example.",
+			Example: "{\"a\":\"x\ty  z\",\"b\":\"it's [.*+?]$ ^\"}\t ",
+		},
+	}
+	for _, ty := range built {
+		if !exampleGuarded(ty) {
+			t.Fatalf("caller-built subject %q does not meet the guard", ty.Name)
+		}
+	}
+	return append(subjects, built...)
+}
+
 func TestDescribeExampleLine(t *testing.T) {
-	// R-C8RO-OHSB
+	// R-0K9C-WEK7
 	// R-CCFD-TT0E
-	for _, ty := range describeSubjects() {
+	for _, ty := range exampleSubjects(t) {
 		d := ty.Describe()
 		found := false
 		for _, l := range lines(d) {
@@ -74,9 +113,9 @@ func TestDescribeExampleLine(t *testing.T) {
 }
 
 func TestDescribeCommandLine(t *testing.T) {
-	// R-C9ZL-29J0
+	// R-0LH9-A6AW
 	// R-CCFD-TT0E
-	for _, ty := range describeSubjects() {
+	for _, ty := range exampleSubjects(t) {
 		re := regexp.MustCompile(`^event add ` + regexp.QuoteMeta(ty.Name) + ` [A-Za-z0-9._-]+ '` + regexp.QuoteMeta(ty.Example) + `'$`)
 		d := ty.Describe()
 		found := false
