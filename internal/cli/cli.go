@@ -263,8 +263,7 @@ func (c *command) queueFailed(err error) int {
 	case errors.Is(err, queue.ErrBusy):
 		return c.fail(busyLine)
 	}
-	c.diag("event: cannot use the queue at " + escape(c.path) + "\n\n" + quote(err.Error()))
-	return exitFail
+	return c.fail("event: cannot use the queue at " + escape(c.path) + ": " + escape(err.Error()))
 }
 
 // closeQueue releases the queue; nothing is left to report once a command

@@ -1,6 +1,10 @@
 package cli_test
 
 import (
+	"context"
+	"database/sql"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -183,6 +187,31 @@ func TestExitOneShape(t *testing.T) {
 		r := e.run("route", "remove", "file.arrived")
 		if r.stderr != "event: no route for 'file.arrived'\n" || r.stdout != "" || r.code != 1 {
 			t.Errorf("Run = %d, stdout %q, stderr %q", r.code, r.stdout, r.stderr)
+		}
+	})
+	t.Run("queue fails after opening", func(t *testing.T) {
+		e := newEnv(t)
+		// A database that claims to hold a queue but has no tables: it
+		// opens, and then every use of it fails.
+		if err := os.MkdirAll(filepath.Dir(e.dbPath()), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		db, err := sql.Open("sqlite", "file:"+e.dbPath())
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := db.ExecContext(context.Background(), "PRAGMA user_version = 1"); err != nil {
+			t.Fatal(err)
+		}
+		if err := db.Close(); err != nil {
+			t.Fatal(err)
+		}
+		for _, args := range [][]string{{"list"}, {"routes"}, {"route", "default", "alpha"}} {
+			r := e.run(args...)
+			if r.code != 1 || r.stdout != "" || !strings.HasPrefix(r.stderr, "event: ") ||
+				strings.Count(r.stderr, "\n") != 1 || !strings.HasSuffix(r.stderr, "\n") {
+				t.Errorf("Run(%q) = %d, stdout %q, stderr %q; want one line, exit 1", args, r.code, r.stdout, r.stderr)
+			}
 		}
 	})
 	t.Run("taken events not written", func(t *testing.T) {
