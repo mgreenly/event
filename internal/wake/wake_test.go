@@ -52,13 +52,6 @@ func TestDeclarations(t *testing.T) {
 		}
 	})
 
-	// R-QS6O-X2QR
-	t.Run("CheckLimit", func(t *testing.T) {
-		if d := as[time.Duration](wake.CheckLimit); d != 15*time.Second {
-			t.Fatalf("CheckLimit = %v", d)
-		}
-	})
-
 	// R-QTEL-AUHG
 	t.Run("SendLimit", func(t *testing.T) {
 		if d := as[time.Duration](wake.SendLimit); d != 90*time.Second {
@@ -74,23 +67,10 @@ func TestDeclarations(t *testing.T) {
 		}
 	})
 
-	// R-BSKO-K1VQ
-	t.Run("ErrNotRunning", func(t *testing.T) {
-		if as[error](wake.ErrNotRunning) == nil {
-			t.Fatal("ErrNotRunning is nil")
-		}
-	})
-
-	// R-BTSK-XTMF
+	// R-8IPS-A7TO
 	t.Run("ErrNotConfirmed", func(t *testing.T) {
 		if as[error](wake.ErrNotConfirmed) == nil {
 			t.Fatal("ErrNotConfirmed is nil")
-		}
-		if errors.Is(wake.ErrNotConfirmed, wake.ErrNotRunning) {
-			t.Error("errors.Is(ErrNotConfirmed, ErrNotRunning) is true")
-		}
-		if errors.Is(wake.ErrNotRunning, wake.ErrNotConfirmed) {
-			t.Error("errors.Is(ErrNotRunning, ErrNotConfirmed) is true")
 		}
 	})
 
