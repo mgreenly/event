@@ -34,7 +34,9 @@ The queue is a SQLite database at `$XDG_STATE_HOME/event/events.db` (by default 
 
 An event has two states only, waiting and taken; there is no "done", because the program cannot know whether an agent acted. Taken events are kept, marked taken, so `list` can show them and `--key` can recognise a repeat. Any number of processes may add at once; a busy queue is retried for up to 10 seconds, and no transaction is held across anything slow, so an add waits milliseconds in practice.
 
-After an add, event wakes the owning agent in the background: a headless `claude` session sends one line to the agent's session if it is running. The wake-up carries no data; it only tells the agent to run `event take <agent>`. It may be lost or repeated without harm, because `take` hands each event out once, and an agent that is not running takes its events when it next starts.
+After an add, event wakes the owning agent in the background, in one step: a short headless `claude` session sends one line to the agent's session. The wake-up carries no data; it only tells the agent to run `event take <agent>`. Only an answer beginning with SENT is a confirmed send. Nothing is retried, and add's output and exit code never depend on the wake-up. It may be lost or repeated without harm, because `take` hands each event out once, and an agent that is not running takes its events when it next starts.
+
+event does not list sessions first to see whether the agent is running: `claude agents --json` is refused when Claude Code's agent view is turned off (`"disableAgentView": true`), and the send itself reports a missing agent, since the session then answers that no agent of that name is reachable rather than SENT. An agent that is not running is therefore not told apart from any other unconfirmed send. The cost is one short Haiku session per add while the agent is not running.
 
 ## Adding a type
 
