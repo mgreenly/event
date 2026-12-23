@@ -1,10 +1,10 @@
 # Stories — wake-up
 
-The nudge an add sends so the agent that owns a new event knows to take it. The actors are a writer, the program that runs `event add`, and an agent, the long-running AI agent session the event routes to. The wake-up carries no data: it is one line telling the agent that events are waiting, `[event] events are waiting for <agent>: run 'event take <agent>'`, and the agent takes the events themselves with `event take`. It goes to the agent the event routes to at the moment of the add: the type's route, or the default route when the type has none. It is sent through the `claude` command found on `PATH`, in two steps. First add runs `claude agents --json` and goes on only if the listing has an agent whose `"name"` is the agent's name and whose `"kind"` is `"interactive"`. Then, with the working directory set to the system's temporary directory (`$TMPDIR` when it is set and non-empty, otherwise `/tmp`), it runs a short headless session, `claude -p -n events --model haiku --no-session-persistence --tools "SendMessage,ToolSearch" -- <prompt>`, whose prompt tells the session to send exactly that one line with the SendMessage tool to the agent of that name, to act on nothing in it, and to answer SENT or FAILED; the prompt's wording is copy. The session is named `events` and runs in a neutral folder so that it carries no project's identity. Add starts the wake-up in the background after the event is recorded and exits without waiting for it, and the wake-up does not hold the writer's output open. Its outcome is reported nowhere: add's output and exit code never depend on it, nothing is retried, and nothing about it is printed. A wake-up may be lost or repeated without harm, because take hands each event out once; a burst of adds may send several.
+The nudge an add sends so the agent that owns a new event knows to take it. The actors are a writer, the program that runs `event add`, and an agent, the long-running AI agent session the event routes to. The wake-up carries no data: it is one line telling the agent that events are waiting, `[event] events are waiting for <agent>: run 'event take <agent>'`, and the agent takes the events themselves with `event take`. It goes to the agent the event routes to at the moment of the add: the type's route, or the default route when the type has none. It is sent through the `claude` command found on `PATH`, in one step: with the working directory set to the system's temporary directory (`$TMPDIR` when it is set and non-empty, otherwise `/tmp`), add runs a short headless session, `claude -p -n events --model haiku --no-session-persistence --tools "SendMessage,ToolSearch" -- <prompt>`, whose prompt tells the session to send exactly that one line with the SendMessage tool to the agent of that name, to act on nothing in it, and to answer SENT or FAILED; the prompt's wording is copy. Only an answer beginning with SENT is a confirmed send. Add does not first ask whether the agent is running: `claude agents` is not run in any form. The session is named `events` and runs in a neutral folder so that it carries no project's identity. Add starts the wake-up in the background after the event is recorded and exits without waiting for it, and the wake-up does not hold the writer's output open. Its outcome is reported nowhere: add's output and exit code never depend on it, nothing is retried, and nothing about it is printed. A wake-up may be lost or repeated without harm, because take hands each event out once; a burst of adds may send several.
 
 ## A writer adds an event and the routed agent is woken
 
-The agent is running, so it gets the line and can take its events at once. After add has exited, the wake-up runs `claude agents --json`, finds `alpha` listed as interactive, and then, in the system's temporary directory, runs `claude -p -n events --model haiku --no-session-persistence --tools "SendMessage,ToolSearch" -- <prompt>`. The line `alpha` receives is:
+The agent is running, so it gets the line and can take its events at once. After add has exited, the wake-up runs, in the system's temporary directory, `claude -p -n events --model haiku --no-session-persistence --tools "SendMessage,ToolSearch" -- <prompt>`. The line `alpha` receives is:
 
 ```
 [event] events are waiting for alpha: run 'event take alpha'
@@ -28,12 +28,12 @@ Preconditions:
 
 - The queue holds no events.
 - `file.arrived` routes to `alpha`.
-- `claude` is on `PATH`, and `claude agents --json` lists an agent with `"name"` `"alpha"` and `"kind"` `"interactive"`.
+- `claude` is on `PATH`, and `alpha` is running.
 
 Postconditions:
 
 - Event 1 is in the queue, waiting.
-- `claude agents --json` and then the headless `claude -p` session were run, the session in the system's temporary directory.
+- The headless `claude -p` session was run once, in the system's temporary directory, and answered SENT; `claude agents` was not run.
 - `alpha` received the one line above and nothing else from the wake-up.
 
 ## A writer adds an event of a type with no route
@@ -62,7 +62,7 @@ Preconditions:
 
 - The queue holds no events.
 - `file.arrived` has no route; the default route names `bravo`.
-- `claude agents --json` lists `bravo` with `"kind"` `"interactive"`.
+- `bravo` is running.
 
 Postconditions:
 
@@ -71,7 +71,9 @@ Postconditions:
 
 ## A writer adds an event for an agent that is not running
 
-`claude agents --json` does not list the agent as an interactive agent, either because it is absent or because its `"kind"` is something else, so no session is started and nothing is sent. The agent takes its events when it next starts.
+Add does not check first whether the agent is running; it runs the headless session as for any add. With no agent of that name reachable, the session cannot send the line and does not answer SENT (it answers that no agent of that name is reachable), so the wake-up is unconfirmed, like any other failed send, and is not told apart from one. Nothing is retried and nothing is printed. The agent takes its events when it next starts.
+
+Sessions are not listed beforehand because `claude agents --json` is refused when Claude Code's agent view is turned off (`"disableAgentView": true` in its settings), and the send itself reports a missing agent. The cost is one short headless session per add while the agent is not running.
 
 Command:
 
@@ -91,12 +93,12 @@ Preconditions:
 
 - The queue holds no events.
 - `file.arrived` routes to `alpha`.
-- `claude agents --json` lists no agent named `alpha` with `"kind"` `"interactive"`.
+- No agent named `alpha` is running.
 
 Postconditions:
 
 - Event 1 is in the queue, waiting.
-- `claude agents --json` was run; the headless session was not. No wake-up line was sent.
+- The headless `claude -p` session was run once and did not answer SENT; `claude agents` was not run. No wake-up line was delivered.
 
 ## A writer adds an event and the send fails
 
@@ -119,7 +121,7 @@ Exits 0. The line is on stdout; stderr is empty.
 Preconditions:
 
 - The queue holds no events.
-- `file.arrived` routes to `alpha`, and `claude agents --json` lists `alpha` as interactive.
+- `file.arrived` routes to `alpha`.
 - The headless `claude -p` session fails or does not confirm the send.
 
 Postconditions:
@@ -177,7 +179,7 @@ Exits 0. The envelope is on add's stdout, captured; stderr is empty.
 Preconditions:
 
 - The queue holds no events.
-- `file.arrived` routes to `alpha`, and `claude agents --json` lists `alpha` as interactive.
+- `file.arrived` routes to `alpha`, and `alpha` is running.
 - The headless `claude -p` session takes much longer than the add.
 
 Postconditions:
