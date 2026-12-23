@@ -115,4 +115,4 @@ Writing the output can fail, for example when stdout is a full device. For `take
 ### The hidden wake command
 
 - R-XEKD-M02W: A valid `__wake <agent>` MUST make through `d.Runner` exactly the calls, with the same directories, names and arguments in the same order, that `wake.Send(d.Runner, wake.TempDir(d.Getenv), agent)` makes.
-- R-XFS9-ZRTL: A valid `__wake <agent>` MUST write nothing to `Stdout` or `Stderr`, call no `d.Starter`, and return 0 whatever the outcome of the send, including a `Runner` error, a not-running agent and an unconfirmed send.
+- R-8R92-YM0J: A valid `__wake <agent>` MUST write nothing to `Stdout` or `Stderr`, call no `d.Starter`, and return 0 whatever the outcome of the send, including a `Runner` error and an unconfirmed send.
